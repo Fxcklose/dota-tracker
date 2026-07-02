@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dota 2 Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --border: #252a3a;
+    --accent: #c8a84b;
+    --accent2: #7b68ee;
+    --win: #3ecf8e;
+    --lose: #f45b69;
+    --text: #e8eaf0;
+    --muted: #6b7394;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+
+  /* LOGIN */
+  .login-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  .login-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 40px; width: 360px; }
+  .login-logo { font-size: 28px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .login-sub { font-size: 13px; color: var(--muted); margin-bottom: 32px; }
+  .login-tabs { display: flex; margin-bottom: 24px; background: var(--surface2); border-radius: 8px; padding: 3px; }
+  .login-tab { flex: 1; padding: 8px; text-align: center; font-size: 13px; cursor: pointer; border-radius: 6px; color: var(--muted); border: none; background: none; font-family: 'Inter', sans-serif; transition: all 0.15s; }
+  .login-tab.active { background: var(--surface); color: var(--text); font-weight: 500; }
+
+  /* FORMS */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-input { width: 100%; padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; font-family: 'Inter', sans-serif; outline: none; transition: border-color 0.15s; }
+  .form-input:focus { border-color: var(--accent); }
+  .form-select { width: 100%; padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; font-family: 'Inter', sans-serif; outline: none; }
+  .form-btn { width: 100%; padding: 11px; background: var(--accent); color: #0d0f14; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; margin-top: 8px; transition: opacity 0.15s; }
+  .form-btn:hover { opacity: 0.85; }
+  .form-btn.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .form-btn.secondary:hover { border-color: var(--accent); opacity: 1; }
+  .form-error { font-size: 12px; color: var(--lose); margin-top: 12px; text-align: center; min-height: 18px; }
+  .form-success { font-size: 12px; color: var(--win); margin-top: 12px; text-align: center; min-height: 18px; }
+
+  /* APP */
+  .app { display: none; }
+  header { border-bottom: 1px solid var(--border); padding: 14px 32px; display: flex; align-items: center; justify-content: space-between; background: var(--surface); }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 17px; font-weight: 700; color: var(--accent); }
+  header span { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; background: var(--surface2); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border); }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .user-badge { font-size: 12px; color: var(--muted); }
+  .user-badge strong { color: var(--accent); }
+  .logout-btn { background: none; border: 1px solid var(--border); color: var(--muted); padding: 5px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.15s; }
+  .logout-btn:hover { border-color: var(--lose); color: var(--lose); }
+
+  .layout { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 57px); }
+
+  /* SIDEBAR */
+  .sidebar { border-right: 1px solid var(--border); background: var(--surface); padding: 20px 0; display: flex; flex-direction: column; }
+  .sidebar-header { padding: 0 20px 12px; display: flex; align-items: center; justify-content: space-between; }
+  .sidebar-title { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .sort-btn { background: none; border: 1px solid var(--border); color: var(--muted); padding: 3px 8px; border-radius: 5px; font-size: 11px; cursor: pointer; font-family: 'JetBrains Mono', monospace; transition: all 0.15s; }
+  .sort-btn:hover, .sort-btn.active { border-color: var(--accent); color: var(--accent); }
+  .player-card { padding: 12px 20px; cursor: pointer; border-left: 3px solid transparent; transition: all 0.15s; display: flex; align-items: center; justify-content: space-between; }
+  .player-card:hover { background: var(--surface2); }
+  .player-card.active { background: var(--surface2); border-left-color: var(--accent); }
+  .player-name { font-size: 14px; font-weight: 500; }
+  .player-mmr { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent); font-weight: 600; }
+
+  /* HERO SEARCH */
+  .hero-search { padding: 16px 20px; border-top: 1px solid var(--border); margin-top: auto; }
+  .hero-search-title { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+  .hero-search-row { display: flex; gap: 6px; }
+  .hero-search-input { flex: 1; padding: 7px 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px; font-family: 'Inter', sans-serif; outline: none; }
+  .hero-search-input:focus { border-color: var(--accent2); }
+  .hero-search-btn { padding: 7px 12px; background: var(--accent2); color: #fff; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; font-family: 'Inter', sans-serif; white-space: nowrap; }
+
+  /* MAIN */
+  .main { padding: 28px 32px; overflow-y: auto; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .section-title { font-size: 20px; font-weight: 700; }
+  .section-subtitle { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .stat-value { font-size: 26px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .stat-value.gold { color: var(--accent); }
+  .stat-value.green { color: var(--win); }
+  .stat-value.purple { color: var(--accent2); }
+
+  /* ADD MATCH FORM */
+  .add-match-block { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 24px; }
+  .add-match-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 16px; }
+  .add-match-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+  .add-match-msg { font-size: 12px; margin-top: 10px; min-height: 16px; }
+  .add-match-msg.ok { color: var(--win); }
+  .add-match-msg.err { color: var(--lose); }
+  .add-btn { padding: 10px 18px; background: var(--accent); color: #0d0f14; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; white-space: nowrap; transition: opacity 0.15s; }
+  .add-btn:hover { opacity: 0.85; }
+
+  /* MATCHES TABLE */
+  .matches-table { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .table-header { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 1fr; padding: 12px 20px; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; }
+  .match-row-wrap { border-bottom: 1px solid var(--border); }
+  .match-row-wrap:last-child { border-bottom: none; }
+  .match-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 1fr; padding: 14px 20px; font-size: 13px; align-items: center; transition: background 0.1s; }
+  .match-row:hover { background: var(--surface2); }
+  .hero-name { font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .hero-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); flex-shrink: 0; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; }
+  .badge.win { background: rgba(62,207,142,0.15); color: var(--win); }
+  .badge.lose { background: rgba(244,91,105,0.15); color: var(--lose); }
+  .points { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+  .points.pos { color: var(--win); }
+  .points.neg { color: var(--lose); }
+  .time-val { color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .delete-btn { background: none; border: 1px solid var(--border); color: var(--muted); padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; }
+  .delete-btn:hover { border-color: var(--lose); color: var(--lose); background: rgba(244,91,105,0.08); }
+
+  .empty { padding: 48px; text-align: center; color: var(--muted); font-size: 14px; }
+  .loading { padding: 48px; text-align: center; color: var(--muted); font-size: 13px; font-family: 'JetBrains Mono', monospace; }
+  .welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; color: var(--muted); gap: 12px; }
+  .welcome-icon { font-size: 48px; }
+  .welcome-text { font-size: 15px; }
+
+  /* HERO RESULTS PANEL */
+  .hero-results { background: var(--surface); border: 1px solid var(--accent2); border-radius: 10px; overflow: hidden; margin-bottom: 24px; }
+  .hero-results-header { padding: 12px 20px; background: rgba(123,104,238,0.1); border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .hero-results-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; }
+
+  /* VIDEO SECTION */
+  .video-toggle-btn { background: none; border: 1px solid var(--border); color: var(--accent2); padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; }
+  .video-toggle-btn:hover { border-color: var(--accent2); background: rgba(123,104,238,0.08); }
+  .video-toggle-btn.has-videos { color: var(--win); border-color: var(--win); }
+  .video-panel { grid-column: 1 / -1; background: var(--surface2); border-top: 1px solid var(--border); padding: 16px 20px; display: none; }
+  .video-panel.open { display: block; }
+  .video-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .video-item:last-of-type { border-bottom: none; }
+  .video-item a { color: var(--accent2); text-decoration: none; font-weight: 500; }
+  .video-item a:hover { text-decoration: underline; }
+  .video-item .video-desc { color: var(--muted); font-size: 12px; }
+  .video-item .video-delete { margin-left: auto; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 11px; padding: 2px 6px; }
+  .video-item .video-delete:hover { color: var(--lose); }
+  .video-empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+  .video-add-row { display: grid; grid-template-columns: 1.5fr 2fr 1fr auto; gap: 8px; margin-top: 12px; }
+  .video-add-row input { padding: 7px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px; font-family: 'Inter', sans-serif; outline: none; }
+  .video-add-row input:focus { border-color: var(--accent2); }
+  .video-add-btn { padding: 7px 14px; background: var(--accent2); color: #fff; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; font-family: 'Inter', sans-serif; white-space: nowrap; }
+  .video-add-msg { font-size: 11px; margin-top: 6px; min-height: 14px; }
+  .video-add-msg.ok { color: var(--win); }
+  .video-add-msg.err { color: var(--lose); }
+  .video-embed-wrap { margin-bottom: 10px; border-radius: 8px; overflow: hidden; background: #000; }
+  .video-embed-wrap iframe { width: 100%; aspect-ratio: 16/9; display: block; border: none; }
+  .video-item-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .video-item-row:last-of-type { border-bottom: none; }
+  .video-item-row .video-desc { color: var(--muted); font-size: 12px; }
+  .video-item-row .video-delete { margin-left: auto; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 11px; padding: 2px 6px; }
+  .video-item-row .video-delete:hover { color: var(--lose); }
+  .video-link-fallback { color: var(--accent2); text-decoration: none; font-weight: 500; }
+  .video-link-fallback:hover { text-decoration: underline; }
+
+  /* AVATARS */
+  .player-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--surface2); border: 1px solid var(--border); }
+  .player-card { gap: 10px; }
+  .player-name-row { display: flex; align-items: center; gap: 10px; }
+  .profile-avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); flex-shrink: 0; }
+  .profile-header-row { display: flex; align-items: center; gap: 14px; }
+  .current-user-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 4px; border: 1px solid var(--border); }
+
+  /* FRIENDS PANEL (modal) */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; width: 420px; max-height: 70vh; overflow-y: auto; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .modal-title { font-size: 16px; font-weight: 700; color: var(--accent); }
+  .modal-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; }
+  .friend-add-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .friend-add-row input { flex: 1; padding: 9px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 13px; font-family: 'Inter', sans-serif; outline: none; }
+  .friend-add-row button { padding: 9px 14px; background: var(--accent); color: #0d0f14; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .friend-msg { font-size: 12px; margin-bottom: 12px; min-height: 16px; }
+  .friend-msg.ok { color: var(--win); }
+  .friend-msg.err { color: var(--lose); }
+  .friend-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .friend-item:last-child { border-bottom: none; }
+  .friend-status {font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 500; }
+  .friend-status.waiting {background: rgba(200,168,75,0.15); color: var(--accent); }
+  .friend-status.waiting.incoming { background: rgba(123,104,238,0.15); color: var(--accent2); }
+  .friend-status.waiting.outgoing { background: rgba(200,168,75,0.08); color: var(--muted); }
+  .friend-status.accepted { background: rgba(62,207,142,0.15); color: var(--win); }
+  .friend-accept-btn { margin-left: auto; padding: 4px 12px; background: var(--win); color: #0d0f14; border: none; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .friend-accept-btn:hover { opacity: 0.8; transform: scale(1.02); }
+  /* COMMENTS */
+  .comments-toggle-btn { background: none; border: 1px solid var(--border); color: var(--accent); padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; }
+  .comments-toggle-btn:hover { border-color: var(--accent); background: rgba(200,168,75,0.08); }
+  .comments-panel { grid-column: 1 / -1; background: var(--surface2); border-top: 1px solid var(--border); padding: 16px 20px; display: none; }
+  .comments-panel.open { display: block; }
+  .comment-item { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; align-items: flex-start; }
+  .comment-item:last-of-type { border-bottom: none; }
+  .comment-author { color: var(--accent); font-weight: 500; flex-shrink: 0; }
+  .comment-text { flex: 1; color: var(--text); }
+  .comment-delete { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 11px; padding: 2px 6px; flex-shrink: 0; }
+  .comment-delete:hover { color: var(--lose); }
+  .comment-add-row { display: flex; gap: 8px; margin-top: 12px; }
+  .comment-add-row input { flex: 1; padding: 7px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px; font-family: 'Inter', sans-serif; outline: none; }
+  .comment-add-btn { padding: 7px 14px; background: var(--accent); color: #0d0f14; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; font-family: 'Inter', sans-serif; white-space: nowrap; }
+
+  /* CHAT WIDGET */
+  .chat-widget { position: fixed; bottom: 20px; right: 20px; width: 320px; height: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; display: none; flex-direction: column; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.4); z-index: 90; }
+  .chat-widget.open { display: flex; }
+  .chat-header { padding: 12px 16px; background: var(--surface2); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .chat-header-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .chat-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .chat-status-dot.connected { background: var(--win); }
+  .chat-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .chat-msg { font-size: 13px; line-height: 1.4; max-width: 85%; }
+  .chat-msg .chat-msg-author { font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 2px; }
+  .chat-msg .chat-msg-text { background: var(--surface2); padding: 7px 10px; border-radius: 8px; word-break: break-word; }
+  .chat-msg.own { align-self: flex-end; }
+  .chat-msg.own .chat-msg-text { background: var(--accent); color: #0d0f14; }
+  .chat-msg.system { align-self: center; color: var(--muted); font-size: 11px; font-style: italic; }
+  .chat-input-row { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--border); }
+  .chat-input-row input { flex: 1; padding: 8px 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 13px; font-family: 'Inter', sans-serif; outline: none; }
+  .chat-input-row input:focus { border-color: var(--accent); }
+  .chat-input-row button { padding: 8px 12px; background: var(--accent); color: #0d0f14; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 600; }
+
+  /* TRAINERS */
+  .trainer-card { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .trainer-card:last-child { border-bottom: none; }
+  .trainer-card .trainer-name { font-weight: 500; flex: 1; }
+  .trainer-card .trainer-mmr { color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .trainer-book-btn { padding: 5px 12px; background: var(--accent2); color: #fff; border: none; border-radius: 6px; font-size: 11px; cursor: pointer; }
+  .become-trainer-box { background: var(--surface); border: 1px solid var(--accent2); border-radius: 10px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+  .become-trainer-box .text { font-size: 13px; color: var(--muted); }
+  .become-trainer-btn { padding: 8px 16px; background: var(--accent2); color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .role-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; background: rgba(123,104,238,0.15); color: var(--accent2); margin-left: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .booking-form { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); display: none; }
+  .booking-form.open { display: block; }
+  .booking-form-row { display: flex; gap: 8px; }
+  .booking-form-row input { flex: 1; padding: 7px 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px; font-family: 'Inter', sans-serif; outline: none; }
+  .booking-form-row button { padding: 7px 14px; background: var(--accent2); color: #fff; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .training-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .training-item:last-child { border-bottom: none; }
+  .training-status { font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+  .training-status.waiting { background: rgba(200,168,75,0.15); color: var(--accent); }
+  .training-status.confirmed { background: rgba(62,207,142,0.15); color: var(--win); }
+  .training-status.canceled { background: rgba(244,91,105,0.15); color: var(--lose); }
+  .training-actions { margin-left: auto; display: flex; gap: 6px; }
+  .training-actions button { padding: 4px 10px; border: none; border-radius: 6px; font-size: 11px; cursor: pointer; }
+  .training-confirm-btn { background: var(--win); color: #0d0f14; }
+  .training-cancel-btn { background: none; border: 1px solid var(--border) !important; color: var(--muted); }
+  .training-cancel-btn:hover { color: var(--lose); border-color: var(--lose) !important; }
+
+  /* TICKETS / SUPPORT */
+  .ticket-list-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; cursor: pointer; }
+  .ticket-list-item:last-child { border-bottom: none; }
+  .ticket-list-item:hover { background: var(--surface2); }
+  .ticket-subject { font-weight: 500; flex: 1; }
+  .ticket-author { font-size: 11px; color: var(--muted); }
+  .ticket-status-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .ticket-status-badge.open { background: rgba(200,168,75,0.15); color: var(--accent); }
+  .ticket-status-badge.answered { background: rgba(123,104,238,0.15); color: var(--accent2); }
+  .ticket-status-badge.closed { background: rgba(244,91,105,0.15); color: var(--lose); }
+  .new-ticket-form { background: var(--surface2); border-radius: 8px; padding: 12px; margin-bottom: 14px; }
+  .new-ticket-form input, .new-ticket-form textarea { width: 100%; padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 13px; font-family: 'Inter', sans-serif; outline: none; margin-bottom: 8px; resize: vertical; }
+  .new-ticket-form button { padding: 7px 14px; background: var(--accent); color: #0d0f14; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .ticket-thread-back { background: none; border: none; color: var(--accent2); cursor: pointer; font-size: 12px; margin-bottom: 10px; }
+  .ticket-msg-bubble { display: flex; flex-direction: column; max-width: 80%; margin-bottom: 10px; }
+  .ticket-msg-bubble.mine { align-self: flex-end; margin-left: auto; }
+  .ticket-msg-author { font-size: 11px; color: var(--accent); margin-bottom: 2px; }
+  .ticket-msg-text { background: var(--surface2); padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+  .ticket-msg-bubble.mine .ticket-msg-text { background: var(--accent); color: #0d0f14; }
+  .ticket-reply-row { display: flex; gap: 8px; margin-top: 12px; }
+  .ticket-reply-row input { flex: 1; padding: 8px 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 13px; font-family: 'Inter', sans-serif; outline: none; }
+  .ticket-reply-row button { padding: 8px 14px; background: var(--accent); color: #0d0f14; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 600; }
+  .ticket-close-btn { background: none; border: 1px solid var(--border); color: var(--muted); padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; margin-top: 10px; }
+  .ticket-close-btn:hover { border-color: var(--lose); color: var(--lose); }
+
+  /* MODERATION */
+  .mod-section-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin: 14px 0 8px; }
+  .mod-warn-form { background: var(--surface2); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .mod-warn-form input { width: 100%; padding: 7px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px; font-family: 'Inter', sans-serif; outline: none; margin-bottom: 8px; }
+  .mod-warn-form button { padding: 6px 12px; background: var(--lose); color: #fff; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; }
+  .mod-warning-item { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .mod-warning-item:last-child { border-bottom: none; }
+  .ban-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; background: rgba(244,91,105,0.2); color: var(--lose); margin-left: 6px; text-transform: uppercase; }
+
+  /* PDF EXPORT */
+  .pdf-export-btn { padding: 8px 16px; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 8px; font-size: 13px; cursor: pointer; font-family: 'Inter', sans-serif; white-space: nowrap; transition: all 0.15s; align-self: flex-start; }
+  .pdf-export-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .pdf-export-btn:disabled { opacity: 0.5; cursor: wait; }
+
+  /* REPORTS MODAL */
+  .report-block { background: var(--surface2); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .report-block-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+  .report-block-desc { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+  .report-form-row { display: flex; gap: 8px; align-items: end; }
+  .report-form-row > div { flex: 1; }
+  .report-form-row label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .report-form-row input { width: 100%; padding: 7px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px; font-family: 'Inter', sans-serif; outline: none; }
+  .report-download-btn { padding: 7px 14px; background: var(--accent); color: #0d0f14; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .report-download-btn:disabled { opacity: 0.5; cursor: wait; }
+  .report-trainer-only { border: 1px solid var(--accent2); }
+
+  /* RECOMMENDATIONS */
+  .recommendations-section { margin-bottom: 32px; }
+  .rec-section-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .rec-section-title .icon { font-size: 20px; }
+  .rec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
+  .rec-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; transition: all 0.2s; cursor: pointer; position: relative; }
+  .rec-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .rec-card.new { border-left: 3px solid var(--win); }
+  .rec-card.popular { border-left: 3px solid var(--accent2); }
+  .rec-card.rated { border-left: 3px solid var(--accent); }
+  .rec-card-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px; }
+  .rec-hero-name { font-size: 16px; font-weight: 600; }
+  .rec-hero-category { font-size: 11px; color: var(--muted); background: var(--surface2); padding: 2px 8px; border-radius: 4px; }
+  .rec-stats { display: flex; flex-direction: column; gap: 6px; }
+  .rec-stat { display: flex; justify-content: space-between; font-size: 12px; }
+  .rec-stat-label { color: var(--muted); }
+  .rec-stat-value { font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+  .rec-stat-value.gold { color: var(--accent); }
+  .rec-stat-value.purple { color: var(--accent2); }
+  .rec-stat-value.green { color: var(--win); }
+  
+  /* RATING STARS */
+  .rating-stars { display: flex; gap: 2px; align-items: center; }
+  .rating-star { font-size: 16px; cursor: pointer; color: var(--border); transition: all 0.15s; }
+  .rating-star.active { color: var(--accent); }
+  .rating-star:hover { transform: scale(1.2); }
+  .rating-value { font-size: 12px; color: var(--muted); margin-left: 6px; }
+  
+  /* PERSONAL RECOMMENDATIONS */
+  .personal-rec-section { background: var(--surface); border: 1px solid var(--accent2); border-radius: 12px; padding: 20px; margin-top: 24px; }
+  .personal-rec-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .personal-rec-title { font-size: 14px; font-weight: 600; color: var(--accent2); display: flex; align-items: center; gap: 8px; }
+  .personal-rec-badge { font-size: 10px; background: rgba(123,104,238,0.15); color: var(--accent2); padding: 2px 8px; border-radius: 10px; }
+  .personal-rec-list { display: flex; flex-direction: column; gap: 8px; }
+  .personal-rec-item { display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--surface2); border-radius: 8px; font-size: 13px; }
+  .personal-rec-item .hero-info { flex: 1; }
+  .personal-rec-item .hero-name { font-weight: 500; }
+  .personal-rec-item .hero-stats { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* RATING MODAL */
+  .rating-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; display: none; align-items: center; justify-content: center; }
+  .rating-modal.open { display: flex; }
+  .rating-modal-content { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 30px; width: 400px; text-align: center; }
+  .rating-modal-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .rating-modal-hero { font-size: 24px; color: var(--accent); font-weight: 700; margin-bottom: 20px; }
+  .rating-stars-big { display: flex; gap: 4px; justify-content: center; margin-bottom: 20px; }
+  .rating-star-big { font-size: 32px; cursor: pointer; color: var(--border); transition: all 0.15s; }
+  .rating-star-big.active { color: var(--accent); }
+  .rating-star-big:hover { transform: scale(1.2); }
+  .rating-submit-btn { padding: 10px 24px; background: var(--accent); color: #0d0f14; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+  .rating-submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .rating-skip-btn { background: none; border: 1px solid var(--border); color: var(--muted); padding: 8px 16px; border-radius: 6px; cursor: pointer; margin-top: 10px; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-screen" id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">⚔ Dota 2 Tracker</div>
+    <div class="login-sub">Войди чтобы продолжить</div>
+    <div class="login-tabs">
+      <button class="login-tab active" onclick="switchTab('login')">Войти</button>
+      <button class="login-tab" onclick="switchTab('register')">Регистрация</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Никнейм</label>
+      <input class="form-input" id="auth-nickname" type="text" placeholder="GleG">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Пароль</label>
+      <input class="form-input" id="auth-password" type="password" placeholder="••••••••">
+    </div>
+    <button class="form-btn" id="auth-btn" onclick="submitAuth()">Войти</button>
+    <div class="form-error" id="auth-error"></div>
+  </div>
+</div>
+
+<!-- RATING MODAL -->
+<div class="rating-modal" id="rating-modal">
+  <div class="rating-modal-content">
+    <div class="rating-modal-title">⭐ Оцени героя</div>
+    <div class="rating-modal-hero" id="rating-hero-name"></div>
+    <div>Как тебе игра на этом герое?</div>
+    <div class="rating-stars-big" id="rating-stars-container"></div>
+    <div style="color: var(--muted); font-size: 13px; margin-top: 6px" id="rating-text"></div>
+    <button class="rating-submit-btn" id="rating-submit-btn" disabled onclick="submitHeroRating()">Оценить</button>
+    <button class="rating-skip-btn" onclick="closeRatingModal()">Пропустить</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="app">
+  <header>
+    <div class="header-left">
+      <h1>⚔ Dota 2 Tracker</h1>
+      <span>localhost:9000</span>
+    </div>
+    <div class="header-right">
+      <button class="logout-btn" onclick="openReportsPanel()" id="reports-btn">📊 Отчёты</button>
+      <button class="logout-btn" id="moderation-btn" onclick="openModerationPanel()" style="display:none">🛡 Модерация</button>
+      <button class="logout-btn" onclick="openTicketsPanel()" id="tickets-btn">🎫 Поддержка</button>
+      <button class="logout-btn" onclick="openTrainersPanel()" id="trainers-btn">🎓 Тренеры</button>
+      <button class="logout-btn" onclick="toggleChat()" id="chat-btn">💬 Чат</button>
+      <button class="logout-btn" onclick="openFriendsPanel()" id="friends-btn">👥 Друзья</button>
+      <button class="logout-btn" onclick="showWelcomePage()" id="home-btn">🏠 Главная</button>
+      <div class="user-badge">вошёл как <strong id="current-user"></strong></div>
+      <button class="logout-btn" onclick="logout()">Выйти</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title">Игроки</div>
+        <button class="sort-btn" id="sort-btn" onclick="toggleSort()">MMR ↕</button>
+      </div>
+      <div id="players-list"><div class="loading">загрузка...</div></div>
+
+      <!-- ПОИСК ПО ГЕРОЮ -->
+      <div class="hero-search">
+        <div class="hero-search-title">Поиск по герою</div>
+        <div class="hero-search-row">
+          <input class="hero-search-input" id="hero-input" type="text" placeholder="Pudge...">
+          <button class="hero-search-btn" onclick="searchByHero()">Найти</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" id="main-content">
+      <div class="welcome" id="welcome-page">
+        <div class="welcome-icon">🎮</div>
+        <div class="welcome-text">Загрузка рекомендаций...</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- FRIENDS MODAL -->
+<div class="modal-overlay" id="friends-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">👥 Друзья</div>
+      <button class="modal-close" onclick="closeFriendsPanel()">✕</button>
+    </div>
+    <div class="friend-add-row">
+      <input type="text" id="friend-nickname-input" placeholder="Никнейм игрока">
+      <button onclick="sendFriendRequest()">Добавить</button>
+    </div>
+    <div class="friend-msg" id="friend-msg"></div>
+    <div id="friends-list"><div class="loading">загрузка...</div></div>
+  </div>
+</div>
+
+<!-- TRAINERS MODAL -->
+<div class="modal-overlay" id="trainers-modal">
+  <div class="modal-box" style="width:480px">
+    <div class="modal-header">
+      <div class="modal-title">🎓 Тренеры</div>
+      <button class="modal-close" onclick="closeTrainersPanel()">✕</button>
+    </div>
+    <div id="become-trainer-slot"></div>
+    <div class="friend-msg" id="trainer-msg"></div>
+    <div id="trainers-list"><div class="loading">загрузка...</div></div>
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
+      <div class="modal-title" style="font-size:13px;margin-bottom:10px">📋 Мои тренировки</div>
+      <div id="my-trainings-list"><div class="loading">загрузка...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TICKETS MODAL -->
+<div class="modal-overlay" id="tickets-modal">
+  <div class="modal-box" style="width:460px; max-height: 78vh;">
+    <div class="modal-header">
+      <div class="modal-title">🎫 Поддержка</div>
+      <button class="modal-close" onclick="closeTicketsPanel()">✕</button>
+    </div>
+    <div id="tickets-content"></div>
+  </div>
+</div>
+
+<!-- MODERATION MODAL -->
+<div class="modal-overlay" id="moderation-modal">
+  <div class="modal-box" style="width:560px; max-height: 82vh;">
+    <div class="modal-header">
+      <div class="modal-title">🛡 Модерация и Админ-панель</div>
+      <button class="modal-close" onclick="closeModerationPanel()">✕</button>
+    </div>
+    <div class="login-tabs" style="margin-bottom:16px">
+      <button class="login-tab active" onclick="switchModTab('warnings')">Предупреждения</button>
+      <button class="login-tab" onclick="switchModTab('users')">Пользователи</button>
+      <button class="login-tab" onclick="switchModTab('matches')">Матчи</button>
+      <button class="login-tab" onclick="switchModTab('heroes')">Герои</button>
+      <button class="login-tab" onclick="switchModTab('logs')">Логи</button>
+    </div>
+    <div id="mod-tab-content"></div>
+    <div class="friend-msg" id="mod-msg"></div>
+  </div>
+</div>
+
+<!-- REPORTS MODAL -->
+<div class="modal-overlay" id="reports-modal">
+  <div class="modal-box" style="width:460px">
+    <div class="modal-header">
+      <div class="modal-title">📊 Отчёты</div>
+      <button class="modal-close" onclick="closeReportsPanel()">✕</button>
+    </div>
+    <div class="report-block">
+      <div class="report-block-title">Список тренеров по категории</div>
+      <div class="report-block-desc">PDF со списком тренеров, у которых MMR не ниже указанного значения</div>
+      <div class="report-form-row">
+        <div>
+          <label>Минимальный MMR</label>
+          <input type="number" id="report-min-mmr" value="0" min="0">
+        </div>
+        <button class="report-download-btn" onclick="downloadTrainersReport()">Скачать PDF</button>
+      </div>
+    </div>
+    <div class="report-block report-trainer-only" id="trainings-report-block" style="display:none">
+      <div class="report-block-title">Отчёт по тренировкам</div>
+      <div class="report-block-desc">PDF с группировкой проведённых тренировок по месяцам за выбранный период</div>
+      <div class="report-form-row">
+        <div>
+          <label>С</label>
+          <input type="date" id="report-date-from">
+        </div>
+        <div>
+          <label>По</label>
+          <input type="date" id="report-date-to">
+        </div>
+        <button class="report-download-btn" onclick="downloadTrainingsReport()">Скачать PDF</button>
+      </div>
+    </div>
+    <div class="friend-msg" id="reports-msg"></div>
+  </div>
+</div>
+
+<!-- CHAT WIDGET -->
+<div class="chat-widget" id="chat-widget">
+  <div class="chat-header">
+    <div class="chat-header-title">
+      <span class="chat-status-dot" id="chat-status-dot"></span>
+      💬 Общий чат
+    </div>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-input-row">
+    <input type="text" id="chat-input" placeholder="Сообщение...">
+    <button onclick="sendChatMessage()">➤</button>
+  </div>
+</div>
+
+<script>
+  let currentNickname = null;
+  let sortAsc = true;
+  let currentTab = 'login';
+  let currentModTab = 'warnings';
+  let heroesList = [];  // кэш списка героев
+  let currentRatingHero = null;
+  let currentRatingValue = 0;
+
+  // ===== AUTH =====
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.login-tab').forEach((t, i) => {
+      t.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
+    });
+    document.getElementById('auth-btn').textContent = tab === 'login' ? 'Войти' : 'Зарегистрироваться';
+    document.getElementById('auth-error').textContent = '';
+  }
+
+  async function submitAuth() {
+    const nickname = document.getElementById('auth-nickname').value.trim();
+    const password = document.getElementById('auth-password').value;
+    const errorEl = document.getElementById('auth-error');
+    if (!nickname || !password) { errorEl.textContent = 'Заполни все поля'; return; }
+    const url = currentTab === 'login' ? '/auth/login' : '/auth/register';
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nickname, password })
+    });
+    const data = await res.json();
+    if (data.token) {
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', nickname);
+      showApp(nickname);
+    } else {
+      errorEl.textContent = data.error || 'Ошибка';
+    }
+  }
+
+  function showApp(nickname) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('current-user').textContent = nickname;
+    loadPlayers();
+    loadHeroesList();
+    showWelcomePage();
+    connectChat();
+    checkIfTrainerForModerationButton(nickname);
+  }
+
+  async function checkIfTrainerForModerationButton(nickname) {
+    const res = await fetch('/users/' + nickname);
+    const users = await res.json();
+    const me = Array.isArray(users) ? users[0] : users;
+    isCurrentUserTrainer = !!(me && me.role === 'trener');
+    document.getElementById('moderation-btn').style.display = isCurrentUserTrainer ? '' : 'none';
+    document.getElementById('trainings-report-block').style.display = isCurrentUserTrainer ? '' : 'none';
+  }
+
+  function logout() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('auth-nickname').value = '';
+    document.getElementById('auth-password').value = '';
+    document.getElementById('auth-error').textContent = '';
+    currentNickname = null;
+    disconnectChat();
+  }
+
+  // ===== HEROES LIST =====
+  async function loadHeroesList() {
+    try {
+      const res = await fetch('/admin/heroes');
+      heroesList = await res.json();
+    } catch (e) {
+      console.error('Failed to load heroes list');
+    }
+  }
+
+  // ===== WELCOME PAGE WITH RECOMMENDATIONS =====
+  async function showWelcomePage() {
+    currentNickname = null;
+    document.querySelectorAll('.player-card').forEach(c => c.classList.remove('active'));
+    
+    const main = document.getElementById('main-content');
+    main.innerHTML = '<div class="loading">Загрузка рекомендаций...</div>';
+    
+    try {
+      const [allRecRes, personalRecRes] = await Promise.all([
+        fetch('/recommendations/all'),
+        fetch('/recommendations/personal', {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        })
+      ]);
+      
+      const allRec = await allRecRes.json();
+      const personalRec = await personalRecRes.json();
+      
+      main.innerHTML = `
+        <div class="recommendations-section">
+          <div class="rec-section-title"><span class="icon">🆕</span> Новые герои</div>
+          <div class="rec-grid" id="newest-grid"></div>
+          
+          <div class="rec-section-title"><span class="icon">🔥</span> Популярные герои</div>
+          <div class="rec-grid" id="popular-grid"></div>
+          
+          <div class="rec-section-title"><span class="icon">⭐</span> Герои с высоким рейтингом</div>
+          <div class="rec-grid" id="top-rated-grid"></div>
+          
+          <div class="personal-rec-section" id="personal-section"></div>
+        </div>
+      `;
+      
+      // Рендерим новинки
+      const newestGrid = document.getElementById('newest-grid');
+      if (allRec.newest && allRec.newest.length > 0) {
+        newestGrid.innerHTML = allRec.newest.map(h => `
+          <div class="rec-card new" onclick="searchByHeroDirect('${h.name}')">
+            <div class="rec-card-header">
+              <div class="rec-hero-name">${h.name}</div>
+              <div class="rec-hero-category">${h.category || '—'}</div>
+            </div>
+            <div class="rec-stats">
+              <div class="rec-stat">
+                <span class="rec-stat-label">Добавлен</span>
+                <span class="rec-stat-value green">${h.created_at ? new Date(h.created_at).toLocaleDateString('ru') : 'Недавно'}</span>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        newestGrid.innerHTML = '<div class="video-empty" style="grid-column:1/-1">Нет данных о новых героях</div>';
+      }
+      
+      // Рендерим популярных
+      const popularGrid = document.getElementById('popular-grid');
+      if (allRec.popular && allRec.popular.length > 0) {
+        popularGrid.innerHTML = allRec.popular.map(h => `
+          <div class="rec-card popular" onclick="searchByHeroDirect('${h.name}')">
+            <div class="rec-card-header">
+              <div class="rec-hero-name">${h.name}</div>
+              <div class="rec-hero-category">${h.category || '—'}</div>
+            </div>
+            <div class="rec-stats">
+              <div class="rec-stat">
+                <span class="rec-stat-label">Сыграно матчей</span>
+                <span class="rec-stat-value purple">${h.match_count || 0}</span>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        popularGrid.innerHTML = '<div class="video-empty" style="grid-column:1/-1">Нет данных о популярных героях</div>';
+      }
+      
+      // Рендерим топ по рейтингу
+      const topRatedGrid = document.getElementById('top-rated-grid');
+      if (allRec.top_rated && allRec.top_rated.length > 0) {
+        topRatedGrid.innerHTML = allRec.top_rated.map(h => `
+          <div class="rec-card rated" onclick="searchByHeroDirect('${h.name}')">
+            <div class="rec-card-header">
+              <div class="rec-hero-name">${h.name}</div>
+              <div class="rec-hero-category">${h.category || '—'}</div>
+            </div>
+            <div class="rec-stats">
+              <div class="rec-stat">
+                <span class="rec-stat-label">Средняя оценка</span>
+                <span class="rec-stat-value gold">${h.avg_rating || 0} / 10</span>
+              </div>
+              <div class="rec-stat">
+                <span class="rec-stat-label">Кол-во оценок</span>
+                <span class="rec-stat-value">${h.rating_count || 0}</span>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        topRatedGrid.innerHTML = '<div class="video-empty" style="grid-column:1/-1">Нет оценок героев</div>';
+      }
+      
+      // Рендерим персональные рекомендации
+      const personalSection = document.getElementById('personal-section');
+      if (personalRec.recommendations && personalRec.recommendations.length > 0) {
+        personalSection.innerHTML = `
+          <div class="personal-rec-header">
+            <div class="personal-rec-title">🎯 Рекомендовано для тебя</div>
+            <div class="personal-rec-badge">На основе ${personalRec.similar_players_count} похожих игроков</div>
+          </div>
+          <div class="personal-rec-list">
+            ${personalRec.recommendations.map(r => `
+              <div class="personal-rec-item" onclick="searchByHeroDirect('${r.hero}')">
+                <div class="hero-info">
+                  <div class="hero-name">${r.hero}</div>
+                  <div class="hero-stats">Играют ${r.players_count} похожих игроков (${r.match_count} матчей)</div>
+                </div>
+                <span style="color: var(--accent2)">→</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        personalSection.innerHTML = `
+          <div class="personal-rec-header">
+            <div class="personal-rec-title">🎯 Рекомендовано для тебя</div>
+          </div>
+          <div class="video-empty">${personalRec.message || 'Сыграй минимум на 2 разных героях для получения рекомендаций'}</div>
+        `;
+      }
+      
+    } catch (e) {
+      main.innerHTML = '<div class="welcome"><div class="welcome-icon">🎮</div><div class="welcome-text">Ошибка загрузки рекомендаций</div></div>';
+    }
+  }
+
+  function searchByHeroDirect(heroName) {
+    document.getElementById('hero-input').value = heroName;
+    searchByHero();
+  }
+
+  // ===== PLAYERS =====
+  async function loadPlayers() {
+    const res = await fetch('/users');
+    let players = await res.json();
+    players.sort((a, b) => sortAsc ? b.mmr - a.mmr : a.mmr - b.mmr);
+    const list = document.getElementById('players-list');
+    list.innerHTML = players.map(p => `
+      <div class="player-card ${currentNickname === p.nickname ? 'active' : ''}"
+           onclick="selectPlayer('${p.nickname}')" id="card-${p.nickname}">
+        <div class="player-name-row">
+          <img class="player-avatar" src="${p.avatar_url || '/static/avatars/default.png'}" alt="${p.nickname}" onerror="this.style.display='none'">
+          <span class="player-name">${p.nickname}</span>
+          ${p.role === 'trener' ? '<span class="role-badge">тренер</span>' : ''}
+        </div>
+        <span class="player-mmr">${p.mmr} MMR</span>
+      </div>
+    `).join('');
+  }
+
+  function toggleSort() {
+    sortAsc = !sortAsc;
+    const btn = document.getElementById('sort-btn');
+    btn.textContent = sortAsc ? 'MMR ↓' : 'MMR ↑';
+    loadPlayers();
+  }
+
+  async function selectPlayer(nickname) {
+    currentNickname = nickname;
+    document.querySelectorAll('.player-card').forEach(c => c.classList.remove('active'));
+    const card = document.getElementById('card-' + nickname);
+    if (card) card.classList.add('active');
+    await loadMatches(nickname);
+  }
+
+  // ===== MATCHES =====
+    async function downloadPdf(url, filename, btn, needsAuth) {
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Генерация...';
+      try {
+        const headers = {};
+        if (needsAuth) {
+          const token = localStorage.getItem('token');
+          headers['Authorization'] = 'Bearer ' + token;
+        }
+        const res = await fetch(url, { headers });
+        if (!res.ok) {
+          const data = await res.json();
+          alert(data.error || 'Не удалось сформировать PDF');
+          return;
+        }
+        const blob = await res.blob();
+        const objUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(objUrl);
+      } catch (e) {
+        alert('Ошибка при скачивании PDF');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+
+  function downloadProfilePdf(nickname) {
+    downloadPdf('/export/' + nickname + '/statement', nickname + '_statement.pdf', event.target, true);
+  }
+
+  async function loadMatches(nickname) {
+    const main = document.getElementById('main-content');
+    main.innerHTML = '<div class="loading">загрузка матчей...</div>';
+
+    const [userRes, matchRes] = await Promise.all([
+      fetch('/users/' + nickname),
+      fetch('/matches/' + nickname)
+    ]);
+
+    const users = await userRes.json();
+    const matches = await matchRes.json();
+    const user = Array.isArray(users) ? users[0] : users;
+    const wins = matches.filter(m => m.result === 'Win').length;
+    const losses = matches.filter(m => m.result === 'Lose').length;
+    const winrate = matches.length ? Math.round(wins / matches.length * 100) : 0;
+    const mmr = user ? (user.mmr ?? '—') : '—';
+
+    const loggedUser = localStorage.getItem('user');
+    const isOwnProfile = loggedUser === nickname;
+
+    const addMatchBlock = isOwnProfile ? `
+      <div class="add-match-block">
+        <div class="add-match-title">➕ Добавить матч</div>
+        <div class="add-match-grid">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Герой</label>
+            <select class="form-select" id="add-hero">
+              <option value="">Выбери героя...</option>
+              ${heroesList.map(h => `<option value="${h.name}">${h.name} (${h.category || '—'})</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Результат</label>
+            <select class="form-select" id="add-result">
+              <option value="Win">Win</option>
+              <option value="Lose">Lose</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Очки</label>
+            <input class="form-input" id="add-point" type="text" inputmode="numeric" 
+              oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="25">
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Время (мин)</label>
+            <input class="form-input" id="add-time" type="text" inputmode="numeric" 
+            oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="35">
+          </div>
+          <button class="add-btn" onclick="addMatch('${nickname}')">Добавить</button>
+        </div>
+        <div class="add-match-msg" id="add-match-msg"></div>
+      </div>
+    ` : '';
+
+    main.innerHTML = `
+      <div class="section-header">
+        <div class="profile-header-row">
+          <img class="profile-avatar" src="${user && user.avatar_url ? user.avatar_url : '/static/avatars/default.png'}" alt="${nickname}" onerror="this.style.display='none'">
+          <div>
+            <div class="section-title">${nickname}${user && user.role === 'trener' ? '<span class="role-badge">тренер</span>' : ''}</div>
+            <div class="section-subtitle">${matches.length} матчей в истории</div>
+          </div>
+        </div>
+        <button class="pdf-export-btn" onclick="downloadProfilePdf('${nickname}')">📄 Выписка PDF</button>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">MMR</div>
+          <div class="stat-value gold">${mmr}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Winrate</div>
+          <div class="stat-value green">${winrate}%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">W / L</div>
+          <div class="stat-value purple">${wins} / ${losses}</div>
+        </div>
+      </div>
+
+      ${addMatchBlock}
+
+      <div class="matches-table">
+        <div class="table-header">
+          <span>Герой</span>
+          <span>Результат</span>
+          <span>Очки</span>
+          <span>Время</span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        ${matches.length === 0
+          ? '<div class="empty">Матчей нет</div>'
+          : matches.map(m => `
+            <div class="match-row-wrap">
+              <div class="match-row" id="match-${m.id}">
+                <div class="hero-name"><div class="hero-dot"></div>${m.hero}</div>
+                <div><span class="badge ${m.result === 'Win' ? 'win' : 'lose'}">${m.result}</span></div>
+                <div class="points ${m.result === 'Win' ? 'pos' : 'neg'}">${m.result === 'Win' ? '+' : '-'}${m.point}</div>
+                <div class="time-val">${m.time ? m.time + ' мин' : '—'}</div>
+                <div><button class="video-toggle-btn" id="video-toggle-${m.id}" onclick="toggleVideos(${m.id}, '${nickname}')">видео</button></div>
+                <div><button class="comments-toggle-btn" id="comments-toggle-${m.id}" onclick="toggleComments(${m.id})">комменты</button></div>
+                <div>${isOwnProfile ? `<button class="delete-btn" onclick="deleteMatch('${nickname}', ${m.id})">удалить</button>` : ''}</div>
+              </div>
+              <div class="video-panel" id="video-panel-${m.id}"></div>
+              <div class="comments-panel" id="comments-panel-${m.id}"></div>
+            </div>
+          `).join('')
+        }
+      </div>
+    `;
+  }
+
+  async function addMatch(nickname) {
+    const heroSelect = document.getElementById('add-hero');
+    const hero = heroSelect.value;
+    const result = document.getElementById('add-result').value;
+    const point = document.getElementById('add-point').value;
+    const time = document.getElementById('add-time').value;
+    const msg = document.getElementById('add-match-msg');
+
+    if (!hero || !point) {
+      msg.className = 'add-match-msg err';
+      msg.textContent = 'Выбери героя и укажи очки';
+      return;
+    }
+
+    const token = localStorage.getItem('token');
+    const res = await fetch('/add/matches', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({ nickname, hero, result, point: parseInt(point), time: parseInt(time) || null })
+    });
+
+    if (res.status === 401) { alert('Сессия истекла'); logout(); return; }
+
+    const data = await res.json();
+    if (data.status === 'Ok') {
+      msg.className = 'add-match-msg ok';
+      msg.textContent = '✓ Матч добавлен!';
+      heroSelect.value = '';
+      document.getElementById('add-point').value = '';
+      document.getElementById('add-time').value = '';
+      
+      // Предлагаем оценить героя
+      const heroObj = heroesList.find(h => h.name === hero);
+      if (heroObj) {
+        setTimeout(() => showRatingModal(heroObj), 500);
+      }
+      
+      setTimeout(() => { msg.textContent = ''; }, 2000);
+      await loadPlayers();
+      await loadMatches(nickname);
+    } else {
+      msg.className = 'add-match-msg err';
+      msg.textContent = data.error || 'Ошибка';
+    }
+  }
+
+  // ===== HERO RATING =====
+  function showRatingModal(hero) {
+    currentRatingHero = hero;
+    currentRatingValue = 0;
+    
+    document.getElementById('rating-hero-name').textContent = hero.name;
+    document.getElementById('rating-modal').classList.add('open');
+    
+    const starsContainer = document.getElementById('rating-stars-container');
+    starsContainer.innerHTML = '';
+    
+    for (let i = 1; i <= 10; i++) {
+      const star = document.createElement('span');
+      star.className = 'rating-star-big';
+      star.textContent = i <= 5 ? '⭐' : '🌟';
+      star.onclick = () => setRating(i);
+      star.onmouseenter = () => highlightStars(i);
+      star.onmouseleave = () => highlightStars(currentRatingValue);
+      starsContainer.appendChild(star);
+    }
+    
+    document.getElementById('rating-text').textContent = 'Выбери оценку';
+    document.getElementById('rating-submit-btn').disabled = true;
+    
+    // Проверяем текущую оценку
+    checkExistingRating(hero.id);
+  }
+  
+  function setRating(value) {
+    currentRatingValue = value;
+    highlightStars(value);
+    document.getElementById('rating-text').textContent = `Твоя оценка: ${value} / 10`;
+    document.getElementById('rating-submit-btn').disabled = false;
+  }
+  
+  function highlightStars(value) {
+    const stars = document.querySelectorAll('#rating-stars-container .rating-star-big');
+    stars.forEach((star, i) => {
+      star.classList.toggle('active', i < value);
+    });
+  }
+  
+  async function checkExistingRating(heroId) {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/heroes/${heroId}/my-rating`, {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json();
+      if (data.rating !== null && data.rating !== undefined) {
+        setRating(data.rating);
+      }
+    } catch (e) {}
+  }
+  
+  async function submitHeroRating() {
+    if (!currentRatingHero || currentRatingValue === 0) return;
+    
+    try {
+      const token = localStorage.getItem('token');
+      await fetch(`/heroes/${currentRatingHero.id}/rate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ rating: currentRatingValue })
+      });
+    } catch (e) {}
+    
+    closeRatingModal();
+  }
+  
+  function closeRatingModal() {
+    document.getElementById('rating-modal').classList.remove('open');
+    currentRatingHero = null;
+    currentRatingValue = 0;
+  }
+
+  async function deleteMatch(nickname, id) {
+    const token = localStorage.getItem('token');
+    const res = await fetch('/users/' + nickname + '/' + id, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (res.status === 401) { alert('Сессия истекла — войди снова'); logout(); return; }
+    await loadPlayers();
+    await loadMatches(nickname);
+  }
+
+  // ===== VIDEOS =====
+  const openVideoPanels = new Set();
+
+  function getYoutubeId(url) {
+    const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&?/]+)/);
+    return match ? match[1] : null;
+  }
+
+  function renderVideoEmbed(url) {
+    const ytId = getYoutubeId(url);
+    if (ytId) {
+      return `
+        <div class="video-embed-wrap">
+          <iframe src="https://www.youtube.com/embed/${ytId}"
+                  allowfullscreen
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+        </div>
+      `;
+    }
+    return `<a class="video-link-fallback" href="${url}" target="_blank" rel="noopener">${url}</a>`;
+  }
+
+  async function toggleVideos(matchId, nickname) {
+    const panel = document.getElementById('video-panel-' + matchId);
+
+    if (panel.classList.contains('open')) {
+      panel.classList.remove('open');
+      openVideoPanels.delete(matchId);
+      return;
+    }
+
+    panel.classList.add('open');
+    openVideoPanels.add(matchId);
+    await loadVideoPanel(matchId, nickname);
+  }
+
+  async function loadVideoPanel(matchId, nickname) {
+    const panel = document.getElementById('video-panel-' + matchId);
+    panel.innerHTML = '<div class="video-empty">загрузка...</div>';
+
+    const res = await fetch('/matches/' + matchId + '/videos');
+    const videos = await res.json();
+
+    const loggedUser = localStorage.getItem('user');
+    const isOwnProfile = loggedUser === nickname;
+    const btn = document.getElementById('video-toggle-' + matchId);
+    if (btn) btn.classList.toggle('has-videos', videos.length > 0);
+
+    const videoList = videos.length === 0
+      ? '<div class="video-empty">Видео пока нет</div>'
+      : videos.map(v => `
+          <div>
+            ${v.title ? `<div style="font-size:13px;font-weight:500;margin-bottom:6px">${v.title}</div>` : ''}
+            ${renderVideoEmbed(v.url)}
+            <div class="video-item-row">
+              ${v.description ? `<span class="video-desc">${v.description}</span>` : ''}
+              ${isOwnProfile ? `<button class="video-delete" onclick="deleteVideo(${v.id}, ${matchId}, '${nickname}')">удалить</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+
+    const addForm = isOwnProfile ? `
+      <div class="video-add-row">
+        <input type="text" id="video-title-${matchId}" placeholder="Название">
+        <input type="text" id="video-url-${matchId}" placeholder="Ссылка YouTube...">
+        <input type="text" id="video-desc-${matchId}" placeholder="Описание">
+        <button class="video-add-btn" onclick="addVideo(${matchId}, '${nickname}')">Прикрепить</button>
+      </div>
+      <div class="video-add-msg" id="video-add-msg-${matchId}"></div>
+    ` : '';
+
+    panel.innerHTML = videoList + addForm;
+  }
+
+  async function addVideo(matchId, nickname) {
+    const title = document.getElementById('video-title-' + matchId).value.trim();
+    const url = document.getElementById('video-url-' + matchId).value.trim();
+    const description = document.getElementById('video-desc-' + matchId).value.trim();
+    const msg = document.getElementById('video-add-msg-' + matchId);
+
+    if (!url) {
+      msg.className = 'video-add-msg err';
+      msg.textContent = 'Укажи ссылку на видео';
+      return;
+    }
+
+    const token = localStorage.getItem('token');
+    const res = await fetch('/videos', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({ nickname, match_id: matchId, title, url, description })
+    });
+
+    if (res.status === 401) { alert('Сессия истекла'); logout(); return; }
+
+    const data = await res.json();
+    if (data.status === 'Ok') {
+      msg.className = 'video-add-msg ok';
+      msg.textContent = '✓ Видео прикреплено!';
+      await loadVideoPanel(matchId, nickname);
+    } else {
+      msg.className = 'video-add-msg err';
+      msg.textContent = data.error || 'Ошибка';
+    }
+  }
+
+  async function deleteVideo(videoId, matchId, nickname) {
+    const token = localStorage.getItem('token');
+    const res = await fetch('/videos/' + videoId, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+
+    if (res.status === 401) { alert('Сессия истекла'); logout(); return; }
+
+    await loadVideoPanel(matchId, nickname);
+  }
+
+  // ===== COMMENTS =====
+  async function toggleComments(matchId) {
+    const panel = document.getElementById('comments-panel-' + matchId);
+
+    if (panel.classList.contains('open')) {
+      panel.classList.remove('open');
+      return;
+    }
+
+    panel.classList.add('open');
+    await loadComments(matchId);
+  }
+
+  async function loadComments(matchId) {
+    const panel = document.getElementById('comments-panel-' + matchId);
+    panel.innerHTML = '<div class="video-empty">загрузка...</div>';
+
+    const res = await fetch('/matches/' + matchId + '/comments');
+    const comments = res.status === 404 ? [] : await res.json();
+
+    const loggedUser = localStorage.getItem('user');
+
+    const list = comments.length === 0
+      ? '<div class="video-empty">Комментариев пока нет</div>'
+      : comments.map(c => `
+          <div class="comment-item">
+            <span class="comment-author">${c.author || 'Игрок'}:</span>
+            <span class="comment-text">${c.text}</span>
+            ${loggedUser === c.author ? `<button class="comment-delete" onclick="deleteComment(${c.id}, ${matchId})">удалить</button>` : ''}
+          </div>
+        `).join('');
+
+    panel.innerHTML = list + `
+      <div class="comment-add-row">
+        <input type="text" id="comment-input-${matchId}" placeholder="Написать комментарий...">
+        <button class="comment-add-btn" onclick="addComment(${matchId})">Отправить</button>
+      </div>
+    `;
+  }
+
+  async function addComment(matchId) {
+    const input = document.getElementById('comment-input-' + matchId);
+    const text = input.value.trim();
+    if (!text) return;
+
+    const token = localStorage.getItem('token');
+    const res = await fetch('/matches/' + matchId + '/comments', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({ text })
+    });
+
+    if (res.status === 401) { alert('Сессия истекла'); logout(); return; }
+
+    input.value = '';
+    await loadComments(matchId);
+  }
+
+  async function deleteComment(commentId, matchId) {
+    const token = localStorage.getItem('token');
+    const res = await fetch('/comments/' + commentId, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+
+    if (res.status === 401) { alert('Сессия истекла'); logout(); return; }
+
+    await loadComments(matchId);
+  }
+
+  // ===== FRIENDS =====
+  function openFriendsPanel() {
+    document.getElementById('friends-modal').classList.add('open');
+    document.getElementById('friend-msg').textContent = '';
+    loadFriends();
+  }
+
+  function closeFriendsPanel() {
+    document.getElementById('friends-modal').classList.remove('open');
+  }
+
+  async function loadFriends() {
+    const list = document.getElementById('friends-list');
+    list.innerHTML = '<div class="loading">загрузка...</div>';
+
+    const token = localStorage.getItem('token');
+    const res = await fetch('/friends', {
+        headers: { 'Authorization': 'Bearer ' + token }
+    });
+
+    if (res.status === 401) { 
+        alert('Сессия истекла'); 
+        logout(); 
+        return; 
+    }
+
+    if (!res.ok) {
+        list.innerHTML = '<div class="video-empty">Ошибка загрузки друзей</div>';
+        return;
+    }
+
+    const friends = await res.json();
+
+    if (!friends || friends.length === 0) {
+        list.innerHTML = '<div class="video-empty">Пока нет друзей или заявок</div>';
+        return;
+    }
+
+    const groupedFriends = {};
+    friends.forEach(f => {
+        const key = [Math.min(f.user_id, f.friend_id), Math.max(f.user_id, f.friend_id)].join('-');
+        if (!groupedFriends[key] || f.status === 'waiting') {
+            groupedFriends[key] = f;
+        }
+    });
+
+    const uniqueFriends = Object.values(groupedFriends);
+
+    list.innerHTML = uniqueFriends.map(f => {
+        let statusText = '';
+        let statusClass = '';
+        let actionButton = '';
+        
+        if (f.status === 'waiting') {
+            if (f.direction === 'incoming') {
+                statusText = '📩 заявка от пользователя';
+                statusClass = 'waiting incoming';
+                actionButton = `<button class="friend-accept-btn" onclick="acceptFriend(${f.user_id})">✅ Принять</button>`;
+            } else {
+                statusText = '⏳ ожидание ответа';
+                statusClass = 'waiting outgoing';
+                actionButton = `<span style="font-size: 11px; color: var(--muted); margin-left: auto;">⏳ ожидание...</span>`;
+            }
+        } else if (f.status === 'accepted') {
+            statusText = '✅ друзья';
+            statusClass = 'accepted';
+            actionButton = `<span style="font-size: 11px; color: var(--win); margin-left: auto;">✓ друзья</span>`;
+        }
+
+        return `
+            <div class="friend-item" data-direction="${f.direction}" data-status="${f.status}">
+                <span><strong>${f.nickname}</strong></span>
+                <span class="friend-status ${statusClass}">${statusText}</span>
+                ${actionButton}
+            </div>
+        `;
+    }).join('');
+}
+
+async function sendFriendRequest() {
+    const nickname = document.getElementById('friend-nickname-input').value.trim();
+    const msg = document.getElementById('friend-msg');
+    if (!nickname) {
+        msg.className = 'friend-msg err';
+        msg.textContent = 'Введите никнейм';
+        return;
+    }
+
+    const token = localStorage.getItem('token');
+    const res = await fetch('/friends/request', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ nickname })
+    });
+
+    if (res.status === 401) { 
+        alert('Сессия истекла'); 
+        logout(); 
+        return; 
+    }
+
+    const data = await res.json();
+    if (res.ok) {
+        msg.className = 'friend-msg ok';
+        msg.textContent = '✓ Заявка отправлена!';
+        document.getElementById('friend-nickname-input').value = '';
+        setTimeout(loadFriends, 1000);
+    } else {
+        msg.className = 'friend-msg err';
+        msg.textContent = data.error || 'Ошибка при отправке заявки';
+    }
+}
+
+  async function acceptFriend(friendId) {
+    const token = localStorage.getItem('token');
+    const msg = document.getElementById('friend-msg');
+    
+    if (!token) {
+        alert('Необходимо авторизоваться');
+        return;
+    }
+    
+    try {
+        const res = await fetch('/friends/' + friendId + '/accept', {
+            method: 'PUT',
+            headers: { 
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const data = await res.json();
+        
+        if (res.ok) {
+            msg.className = 'friend-msg ok';
+            msg.textContent = '✓ Заявка принята!';
+            setTimeout(() => {
+                loadFriends();
+                loadPlayers();
+            }, 500);
+        } else {
+            msg.className = 'friend-msg err';
+            msg.textContent = data.error || 'Ошибка при принятии заявки';
+            setTimeout(loadFriends, 1000);
+        }
+    } catch (error) {
+        console.error('Error accepting friend:', error);
+        msg.className = 'friend-msg err';
+        msg.textContent = 'Ошибка соединения';
+        setTimeout(loadFriends, 1000);
+    }
+}
+
+  // ===== TRAINERS =====
+  function openTrainersPanel() {
+    document.getElementById('trainers-modal').classList.add('open');
+    document.getElementById('trainer-msg').textContent = '';
+    renderBecomeTrainerBlock();
+    loadTrainers();
+    loadMyTrainings();
+  }
+
+  function closeTrainersPanel() {
+    document.getElementById('trainers-modal').classList.remove('open');
+  }
+
+  async function renderBecomeTrainerBlock() {
+    const slot = document.getElementById('become-trainer-slot');
+    const myNickname = localStorage.getItem('user');
+
+    const res = await fetch('/users/' + myNickname);
+    const users = await res.json();
+    const me = Array.isArray(users) ? users[0] : users;
+
+    if (!me || me.role === 'trener') {
+      slot.innerHTML = '';
+      return;
+    }
+
+    const mmr = me.mmr ?? 0;
+    const canBecome = mmr >= 12000;
+
+    slot.innerHTML = `
+      <div class="become-trainer-box">
+        <div class="text">
+          ${canBecome
+            ? 'У тебя достаточно MMR чтобы стать тренером!'
+            : `Нужно 12000+ MMR чтобы стать тренером (у тебя ${mmr})`}
+        </div>
+        ${canBecome ? `<button class="become-trainer-btn" onclick="becomeTrainer()">Стать тренером</button>` : ''}
+      </div>
+    `;
+  }
+
+  async function becomeTrainer() {
+    const myNickname = localStorage.getItem('user');
+    const token = localStorage.getItem('token');
+    const msg = document.getElementById('trainer-msg');
+
+    const res = await fetch('/treners/' + myNickname + '/start', {
+      method: 'PUT',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+
+    if (res.status === 401) { alert('Сессия истекла'); logout(); return; }
+
+    const data = await res.json();
+    if (data.status === 'Ok') {
+      msg.className = 'friend-msg ok';
+      msg.textContent = '✓ Теперь ты тренер!';
+      renderBecomeTrainerBlock();
+      loadTrainers();
+    } else {
+      msg.className = 'friend-msg err';
+      msg.textContent = data.error || 'Ошибка';
+    }
+  }
+
+  async function loadTrainers() {
+    const list = document.getElementById('trainers-list');
+    list.innerHTML = '<div class="loading">загрузка...</div>';
+
+    const res = await fetch('/treners/all');
+    const trainers = await res.json();
+
+    if (!trainers.length) {
+      list.innerHTML = '<div class="video-empty">Тренеров пока нет</div>';
+      return;
+    }
+
+    const myNickname = localStorage.getItem('user');
+
+    list.innerHTML = trainers.map(t => `
+      <div>
+        <div class="trainer-card">
+          <span class="trainer-name">${t.nickname}<span class="role-badge">тренер</span></span>
+          <span class="trainer-mmr">${t.mmr} MMR</span>
+          ${t.nickname !== myNickname ? `<button class="trainer-book-btn" onclick="toggleBookingForm('${t.nickname}')">Записаться</button>` : ''}
+        </div>
+        <div class="booking-form" id="booking-form-${t.nickname.replace(/\s/g, '_')}">
+          <div class="booking-form-row">
+            <input type="datetime-local" id="booking-time-${t.nickname.replace(/\s/g, '_')}">
+            <button onclick="bookTraining('${t.nickname}')">Отправить заявку</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function toggleBookingForm(trainerNickname) {
+    const safeId = trainerNickname.replace(/\s/g, '_');
+    document.querySelectorAll('.booking-form').forEach(f => {
+      if (f.id !== 'booking-form-' + safeId) f.classList.remove('open');
+    });
+    document.getElementById('booking-form-' + safeId).classList.toggle('open');
+  }
+
+  async function bookTraining(trainerNickname) {
+    const safeId = trainerNickname.replace(/\s/g, '_');
+    const timeInput = document.getElementById('booking-time-' + safeId);
+    const scheduledAt = timeInput.value;
+    const msg = document.getElementById('trainer-msg');
+
+    if (!scheduledAt) {
+      msg.className = 'friend-msg err';
+      msg.textContent = 'Укажи дату и время тренировки';
+      return;
+    }
+
+    const token = localStorage.getItem('token');
+    const res = await fetch('/training/request', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({ trener: trainerNickname, schedule_at: scheduledAt.replace('T', ' ') })
+    });
+
+    if (res.status === 401) { alert('Сессия истекла'); logout(); return; }
+
+    const data = await res.json();
+    if (data.id) {
+      msg.className = 'friend-msg ok';
+      msg.textContent = '✓ Заявка на тренировку отправлена!';
+      document.getElementById('booking-form-' + safeId).classList.remove('open');
+      loadMyTrainings();
+    } else {
+      msg.className = 'friend-msg err';
+      msg.textContent = data.error || data.Status || 'Ошибка';
+    }
+  }
+
+  async function loadMyTrainings() {
+    const list = document.getElementById('my-trainings-list');
+    list.innerHTML = '<div class="loading">загрузка...</div>';
+
+    const token = localStorage.getItem('token');
+
+    const [playerRes, trainerRes] = await Promise.all([
+      fetch('/training/my-requests', { headers: { 'Authorization': 'Bearer ' + token } }),
+      fetch('/training/incoming', { headers: { 'Authorization': 'Bearer ' + token } })
+    ]);
+
+    let trainings = [];
+    let role = null;
+
+    if (playerRes.ok) {
+      trainings = await playerRes.json();
+      role = 'player';
+    } else if (trainerRes.ok) {
+      trainings = await trainerRes.json();
+      role = 'trainer';
+    }
+
+    if (!trainings.length) {
+      list.innerHTML = '<div class="video-empty">Тренировок пока нет</div>';
+      return;
+    }
+
+    list.innerHTML = trainings.map(t => `
+      <div class="training-item">
+        <span>${t.scheduled_at ? new Date(t.scheduled_at).toLocaleString('ru') : '—'}</span>
+        <span class="training-status ${t.status}">${
+          t.status === 'waiting' ? 'ожидание' : t.status === 'confirmed' ? 'подтверждено' : 'отменено'
+        }</span>
+        <div class="training-actions">
+          ${role === 'trainer' && t.status === 'waiting' ? `<button class="training-confirm-btn" onclick="confirmTraining(${t.id})">Подтвердить</button>` : ''}
+          ${t.status !== 'canceled' ? `<button class="training-cancel-btn" onclick="cancelTraining(${t.id})">Отменить</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function confirmTraining(id) {
+    const token = localStorage.getItem('token');
+    await fetch('/training/' + id + '/confirm', {
+      method: 'PUT',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    loadMyTrainings();
+  }
+
+  async function cancelTraining(id) {
+    const token = localStorage.getItem('token');
+    await fetch('/training/' + id + '/cancel', {
+      method: 'PUT',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    loadMyTrainings();
+  }
+
+  // ===== TICKETS =====
+  let currentTicketId = null;
+  let isCurrentUserTrainer = false;
+
+  async function openTicketsPanel() {
+    document.getElementById('tickets-modal').classList.add('open');
+    currentTicketId = null;
+
+    const myNickname = localStorage.getItem('user');
+    const res = await fetch('/users/' + myNickname);
+    const users = await res.json();
+    const me = Array.isArray(users) ? users[0] : users;
+    isCurrentUserTrainer = me && me.role === 'trener';
+
+    renderTicketsList();
+  }
+
+  function closeTicketsPanel() {
+    document.getElementById('tickets-modal').classList.remove('open');
+  }
+
+  async function renderTicketsList() {
+    const box = document.getElementById('tickets-content');
+    box.innerHTML = '<div class="loading">загрузка...</div>';
+
+    const token = localStorage.getItem('token');
+    const url = isCurrentUserTrainer ? '/tickets/all' : '/tickets/my';
+    const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
+
+    if (res.status === 401) { alert('Сессия истекла'); logout(); return; }
+
+    const tickets = await res.json();
+
+    const newTicketForm = !isCurrentUserTrainer ? `
+      <div class="new-ticket-form">
+        <input type="text" id="new-ticket-subject" placeholder="Тема обращения">
+        <textarea id="new-ticket-text" rows="2" placeholder="Опиши вопрос или жалобу..."></textarea>
+        <button onclick="createTicket()">Отправить обращение</button>
+      </div>
+    ` : '';
+
+    const listHtml = !tickets.length
+      ? '<div class="video-empty">Обращений пока нет</div>'
+      : tickets.map(t => `
+          <div class="ticket-list-item" onclick="openTicketThread(${t.id})">
+            <div>
+              <div class="ticket-subject">${t.subject}</div>
+              ${t.author ? `<div class="ticket-author">от ${t.author}</div>` : ''}
+            </div>
+            <span class="ticket-status-badge ${t.status}">${
+              t.status === 'open' ? 'открыт' : t.status === 'answered' ? 'отвечен' : 'закрыт'
+            }</span>
+          </div>
+        `).join('');
+
+    box.innerHTML = newTicketForm + '<div class="friend-msg" id="ticket-msg"></div>' + listHtml;
+  }
+
+  async function createTicket() {
+    const subject = document.getElementById('new-ticket-subject').value.trim();
+    const text = document.getElementById('new-ticket-text').value.trim();
+    const msg = document.getElementById('ticket-msg');
+
+    if (!subject || !text) {
+      msg.className = 'friend-msg err';
+      msg.textContent = 'Заполни тему и текст обращения';
+      return;
+    }
+
+    const token = localStorage.getItem('token');
+    const res = await fetch('/tickets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ subject, text })
+    });
+
+    const data = await res.json();
+    if (data.ticket_id) {
+      msg.className = 'friend-msg ok';
+      msg.textContent = '✓ Обращение отправлено!';
+      renderTicketsList();
+    } else {
+      msg.className = 'friend-msg err';
+      msg.textContent = data.error || 'Ошибка';
+    }
+  }
+
+  async function openTicketThread(ticketId) {
+    currentTicketId = ticketId;
+    const box = document.getElementById('tickets-content');
+    box.innerHTML = '<div class="loading">загрузка...</div>';
+
+    const token = localStorage.getItem('token');
+    const res = await fetch('/tickets/' + ticketId, { headers: { 'Authorization': 'Bearer ' + token } });
+
+    if (res.status === 401) { alert('Сессия истекла'); logout(); return; }
+    if (!res.ok) {
+      const err = await res.json();
+      box.innerHTML = `<button class="ticket-thread-back" onclick="renderTicketsList()">← Назад</button>
+                        <div class="video-empty">${err.error || 'Ошибка'}</div>`;
+      return;
+    }
+
+    const data = await res.json();
+    const myNickname = localStorage.getItem('user');
+
+    const messagesHtml = data.messages.map(m => `
+      <div class="ticket-msg-bubble ${m.sender === myNickname ? 'mine' : ''}">
+        <div class="ticket-msg-author">${m.sender}</div>
+        <div class="ticket-msg-text">${m.text}</div>
+      </div>
+    `).join('');
+
+    const replyForm = data.status !== 'closed' ? `
+      <div class="ticket-reply-row">
+        <input type="text" id="ticket-reply-input" placeholder="Ответить...">
+        <button onclick="sendTicketReply(${ticketId})">➤</button>
+      </div>
+      <button class="ticket-close-btn" onclick="closeTicket(${ticketId})">Закрыть обращение</button>
+    ` : '<div class="video-empty" style="margin-top:10px">Обращение закрыто</div>';
+
+    box.innerHTML = `
+      <button class="ticket-thread-back" onclick="renderTicketsList()">← Назад</button>
+      <div class="modal-title" style="font-size:14px;margin-bottom:10px">${data.subject}</div>
+      <div>${messagesHtml}</div>
+      ${replyForm}
+    `;
+  }
+
+  async function sendTicketReply(ticketId) {
+    const input = document.getElementById('ticket-reply-input');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const token = localStorage.getItem('token');
+    await fetch('/tickets/' + ticketId + '/reply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ text })
+    });
+
+    openTicketThread(ticketId);
+  }
+
+  async function closeTicket(ticketId) {
+    const token = localStorage.getItem('token');
+    await fetch('/tickets/' + ticketId + '/close', {
+      method: 'PUT',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    openTicketThread(ticketId);
+  }
+
+  // ===== MODERATION =====
+  function openModerationPanel() {
+    document.getElementById('moderation-modal').classList.add('open');
+    document.getElementById('mod-msg').textContent = '';
+    switchModTab('warnings');
+  }
+
+  function closeModerationPanel() {
+    document.getElementById('moderation-modal').classList.remove('open');
+  }
+
+  function switchModTab(tab) {
+    currentModTab = tab;
+    document.querySelectorAll('#moderation-modal .login-tab').forEach(t => {
+      t.classList.toggle('active', t.textContent.toLowerCase().includes(tab));
+    });
+    
+    const content = document.getElementById('mod-tab-content');
+    switch(tab) {
+      case 'warnings': renderWarningsTab(); break;
+      case 'users': renderUsersTab(); break;
+      case 'matches': renderMatchesTab(); break;
+      case 'heroes': renderHeroesTab(); break;
+      case 'logs': renderLogsTab(); break;
+    }
+  }
+
+  async function renderWarningsTab() {
+    const content = document.getElementById('mod-tab-content');
+    content.innerHTML = `
+      <div class="mod-warn-form">
+        <input type="text" id="mod-target-nickname" placeholder="Никнейм нарушителя">
+        <input type="text" id="mod-reason" placeholder="Причина предупреждения">
+        <button onclick="sendWarning()">Выдать предупреждение</button>
+      </div>
+      <div class="mod-section-title">История предупреждений</div>
+      <div id="mod-warnings-result"><div class="video-empty">Введи никнейм выше и выдай предупреждение, чтобы увидеть историю</div></div>
+    `;
+  }
+
+  async function renderUsersTab() {
+    const content = document.getElementById('mod-tab-content');
+    content.innerHTML = '<div class="loading">загрузка...</div>';
+    
+    const res = await fetch('/users');
+    const users = await res.json();
+    
+    content.innerHTML = `
+      <div class="mod-section-title">Управление пользователями</div>
+      ${users.map(u => `
+        <div style="display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px">
+          <span style="flex:1"><strong>${u.nickname}</strong> (MMR: ${u.mmr}) ${u.is_banned ? '<span class="ban-badge">заблокирован</span>' : ''}</span>
+          <button class="logout-btn" onclick="editUserMmr('${u.nickname}', ${u.mmr})">Изменить MMR</button>
+          ${u.is_banned 
+            ? `<button class="logout-btn" style="color:var(--win);border-color:var(--win)" onclick="restoreUser('${u.nickname}')">Разблокировать</button>`
+            : `<button class="logout-btn" style="color:var(--lose)" onclick="deleteUser('${u.nickname}')">Заблокировать</button>`
+          }
+        </div>
+      `).join('')}
+    `;
+  }
+
+  async function renderMatchesTab() {
+    const content = document.getElementById('mod-tab-content');
+    content.innerHTML = '<div class="loading">загрузка...</div>';
+    
+    const res = await fetch('/matches');
+    const matches = await res.json();
+    
+    content.innerHTML = `
+      <div class="mod-section-title">Управление матчами</div>
+      ${matches.length === 0 ? '<div class="video-empty">Матчей нет</div>' : ''}
+      ${matches.map(m => `
+        <div style="display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px">
+          <span style="flex:1">#${m.id} | ${m.hero} | ${m.result} | ${m.point} очков</span>
+          <button class="logout-btn" onclick="editMatchPrompt(${m.id}, '${m.hero}', '${m.result}', ${m.point})">Изменить</button>
+          <button class="logout-btn" style="color:var(--lose)" onclick="deleteMatchAdmin(${m.id})">Удалить</button>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  async function renderHeroesTab() {
+    const content = document.getElementById('mod-tab-content');
+    content.innerHTML = '<div class="loading">загрузка...</div>';
+    
+    const res = await fetch('/admin/heroes');
+    const heroes = await res.json();
+    
+    content.innerHTML = `
+      <div class="mod-section-title">Управление героями</div>
+      <div style="display:flex; gap:8px; margin-bottom:12px">
+        <input type="text" id="new-hero-name" class="form-input" placeholder="Имя героя" style="flex:1">
+        <input type="text" id="new-hero-category" class="form-input" placeholder="Категория" style="flex:1">
+        <button class="form-btn" style="width:auto; padding:8px 16px; margin:0" onclick="addHero()">Добавить</button>
+      </div>
+      ${heroes.length === 0 ? '<div class="video-empty">Героев нет</div>' : ''}
+      ${heroes.map(h => `
+        <div style="display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px">
+          <span style="flex:1"><strong>${h.name}</strong> (${h.category || 'без категории'})</span>
+          <button class="logout-btn" onclick="editHeroPrompt(${h.id}, '${h.name}', '${h.category || ''}')">Изменить</button>
+          <button class="logout-btn" style="color:var(--lose)" onclick="deleteHero(${h.id})">Деактивировать</button>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  async function renderLogsTab() {
+    const content = document.getElementById('mod-tab-content');
+    content.innerHTML = '<div class="loading">загрузка...</div>';
+    
+    const token = localStorage.getItem('token');
+    const res = await fetch('/admin/logs', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    
+    const logs = await res.json();
+    
+    content.innerHTML = `
+      <div class="mod-section-title">Логи событий (последние 100)</div>
+      ${logs.length === 0 ? '<div class="video-empty">Логов нет</div>' : ''}
+      ${logs.map(l => `
+        <div style="display:flex; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); font-size:12px">
+          <span style="color:var(--muted); min-width: 40px">#${l.id}</span>
+          <span style="color:var(--accent2); min-width: 70px">${l.nickname || 'система'}</span>
+          <span style="color:var(--accent); min-width: 90px">${l.event_type}</span>
+          <span style="flex:1">${l.details || ''}</span>
+          <span style="color:var(--muted); min-width: 120px; text-align:right">${new Date(l.created_at).toLocaleString('ru')}</span>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  async function sendWarning() {
+    const nickname = document.getElementById('mod-target-nickname').value.trim();
+    const reason = document.getElementById('mod-reason').value.trim();
+    const msg = document.getElementById('mod-msg');
+
+    if (!nickname || !reason) {
+      msg.className = 'friend-msg err';
+      msg.textContent = 'Укажи никнейм и причину';
+      return;
+    }
+
+    const token = localStorage.getItem('token');
+    const res = await fetch('/admin/warnings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ nickname, reason })
+    });
+
+    const data = await res.json();
+    if (data.status === 'warning issued') {
+      msg.className = data.banned ? 'friend-msg err' : 'friend-msg ok';
+      msg.textContent = data.banned
+        ? `⛔ ${nickname} заблокирован (предупреждений: ${data.total_warnings})`
+        : `✓ Предупреждение выдано (всего: ${data.total_warnings})`;
+      loadUserWarnings(nickname);
+    } else {
+      msg.className = 'friend-msg err';
+      msg.textContent = data.error || 'Ошибка';
+    }
+  }
+
+  async function loadUserWarnings(nickname) {
+    const box = document.getElementById('mod-warnings-result');
+    box.innerHTML = '<div class="loading">загрузка...</div>';
+
+    const token = localStorage.getItem('token');
+    const res = await fetch('/admin/warnings/' + nickname, {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      box.innerHTML = `<div class="video-empty">${data.error || 'Ошибка'}</div>`;
+      return;
+    }
+
+    const title = `<div style="font-size:13px;margin-bottom:8px">
+        Всего предупреждений: <strong>${data.total_warnings}</strong>
+        ${data.is_banned ? '<span class="ban-badge">заблокирован</span>' : ''}
+      </div>`;
+
+    const list = !data.warnings.length
+      ? '<div class="video-empty">Предупреждений нет</div>'
+      : data.warnings.map(w => `
+          <div class="mod-warning-item">
+            <span>${w.reason}</span>
+            <span style="color:var(--muted)">от ${w.issued_by} · ${new Date(w.created_at).toLocaleDateString('ru')}</span>
+          </div>
+        `).join('');
+
+    box.innerHTML = title + list;
+  }
+
+  async function editUserMmr(nickname, currentMmr) {
+    const newMmr = prompt('Новый MMR для ' + nickname + ':', currentMmr);
+    if (!newMmr) return;
+    
+    const token = localStorage.getItem('token');
+    const res = await fetch('/admin/users/' + nickname, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ mmr: parseInt(newMmr) })
+    });
+    
+    if (res.ok) {
+      renderUsersTab();
+      loadPlayers();
+    } else {
+      alert('Ошибка при изменении MMR');
+    }
+  }
+
+  async function deleteUser(nickname) {
+    if (!confirm('Заблокировать пользователя ' + nickname + '?')) return;
+    
+    const token = localStorage.getItem('token');
+    const res = await fetch('/admin/users/' + nickname, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    
+    if (res.ok) {
+      renderUsersTab();
+      loadPlayers();
+    }
+  }
+
+  async function restoreUser(nickname) {
+    const token = localStorage.getItem('token');
+    const res = await fetch('/admin/users/' + nickname + '/restore', {
+      method: 'PUT',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    
+    if (res.ok) {
+      renderUsersTab();
+      loadPlayers();
+    }
+  }
+
+  async function editMatchPrompt(id, hero, result, point) {
+    const newHero = prompt('Герой:', hero);
+    if (newHero === null) return;
+    const newResult = prompt('Результат (Win/Lose):', result);
+    if (newResult === null) return;
+    const newPoint = prompt('Очки:', point);
+    if (newPoint === null) return;
+    
+    const token = localStorage.getItem('token');
+    const res = await fetch('/admin/matches/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ hero: newHero, result: newResult, point: parseInt(newPoint) })
+    });
+    
+    if (res.ok) {
+      renderMatchesTab();
+    } else {
+      alert('Ошибка при изменении матча');
+    }
+  }
+
+  async function deleteMatchAdmin(id) {
+    if (!confirm('Удалить матч #' + id + '?')) return;
+    
+    const token = localStorage.getItem('token');
+    const res = await fetch('/admin/matches/' + id, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    
+    if (res.ok) {
+      renderMatchesTab();
+    }
+  }
+
+  async function addHero() {
+    const name = document.getElementById('new-hero-name').value.trim();
+    const category = document.getElementById('new-hero-category').value.trim();
+    
+    if (!name) return;
+    
+    const token = localStorage.getItem('token');
+    const res = await fetch('/admin/heroes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ name, category })
+    });
+    
+    if (res.ok) {
+      renderHeroesTab();
+      loadHeroesList();
+    }
+  }
+
+  async function editHeroPrompt(id, name, category) {
+    const newName = prompt('Имя героя:', name);
+    if (newName === null) return;
+    const newCategory = prompt('Категория:', category);
+    if (newCategory === null) return;
+    
+    const token = localStorage.getItem('token');
+    const res = await fetch('/admin/heroes/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ name: newName, category: newCategory })
+    });
+    
+    if (res.ok) {
+      renderHeroesTab();
+      loadHeroesList();
+    }
+  }
+
+  async function deleteHero(id) {
+    if (!confirm('Деактивировать героя?')) return;
+    
+    const token = localStorage.getItem('token');
+    const res = await fetch('/admin/heroes/' + id, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    
+    if (res.ok) {
+      renderHeroesTab();
+      loadHeroesList();
+    }
+  }
+
+  // ===== REPORTS =====
+  function openReportsPanel() {
+    document.getElementById('reports-modal').classList.add('open');
+    document.getElementById('reports-msg').textContent = '';
+    document.getElementById('trainings-report-block').style.display = isCurrentUserTrainer ? '' : 'none';
+  }
+
+  function closeReportsPanel() {
+    document.getElementById('reports-modal').classList.remove('open');
+  }
+
+  function downloadTrainersReport() {
+    const minMmr = document.getElementById('report-min-mmr').value || 0;
+    downloadPdf(
+      '/export/trainers/pricelist?min_mmr=' + minMmr,
+      'trainers_from_' + minMmr + 'mmr.pdf',
+      event.target,
+      false
+    );
+  }
+
+  function downloadTrainingsReport() {
+    const from = document.getElementById('report-date-from').value;
+    const to = document.getElementById('report-date-to').value;
+    const msg = document.getElementById('reports-msg');
+
+    if (!from || !to) {
+      msg.className = 'friend-msg err';
+      msg.textContent = 'Укажи обе даты периода';
+      return;
+    }
+
+    downloadPdf(
+      '/export/trainings/report?from=' + from + '&to=' + to,
+      'trainings_report_' + from + '_' + to + '.pdf',
+      event.target,
+      true
+    );
+  }
+
+  // ===== CHAT =====
+  let chatSocket = null;
+  let chatReconnectTimer = null;
+  let replyingTo = null;
+  const chatMessagesCache = {};
+
+  async function loadChatHistory() {
+    const box = document.getElementById('chat-messages');
+    box.innerHTML = '';
+    try {
+      const res = await fetch('/chat/history');
+      const messages = await res.json();
+      messages.forEach(m => {
+        chatMessagesCache[m.id] = {
+          author: m.nickname,
+          text: m.text,
+          reply_to: m.reply_to,
+          likes_count: m.likes_count || 0
+        };
+        renderChatMessage(m.id);
+      });
+    } catch (e) {
+      addSystemMessage('Не удалось загрузить историю');
+    }
+  }
+
+  function connectChat() {
+    chatSocket = new WebSocket('ws://localhost:9001');
+
+    chatSocket.onopen = () => {
+      document.getElementById('chat-status-dot').classList.add('connected');
+      loadChatHistory();
+    };
+
+    chatSocket.onmessage = (e) => {
+      let data;
+      try {
+        data = JSON.parse(e.data);
+      } catch {
+        return;
+      }
+      chatMessagesCache[data.id] = {
+        author: data.author,
+        text: data.text,
+        reply_to: data.reply_to,
+        likes_count: 0
+      };
+      renderChatMessage(data.id);
+    };
+
+    chatSocket.onclose = () => {
+      document.getElementById('chat-status-dot').classList.remove('connected');
+      const token = localStorage.getItem('token');
+      if (token) {
+        chatReconnectTimer = setTimeout(connectChat, 2000);
+      }
+    };
+
+    chatSocket.onerror = () => {
+      chatSocket.close();
+    };
+  }
+
+  function disconnectChat() {
+    if (chatReconnectTimer) clearTimeout(chatReconnectTimer);
+    if (chatSocket) chatSocket.close();
+    chatSocket = null;
+  }
+
+  function toggleChat() {
+    document.getElementById('chat-widget').classList.toggle('open');
+  }
+
+  function addSystemMessage(text) {
+    const box = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = 'chat-msg system';
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderChatMessage(id) {
+    const box = document.getElementById('chat-messages');
+    const msg = chatMessagesCache[id];
+    if (!msg) return;
+
+    const myNickname = localStorage.getItem('user');
+    const isOwn = msg.author === myNickname;
+
+    let existing = document.getElementById('chat-msg-' + id);
+    const div = existing || document.createElement('div');
+    div.id = 'chat-msg-' + id;
+    div.className = 'chat-msg' + (isOwn ? ' own' : '');
+
+    const replyPreview = msg.reply_to && chatMessagesCache[msg.reply_to]
+      ? `<div style="font-size:11px;color:var(--muted);border-left:2px solid var(--accent2);padding-left:6px;margin-bottom:3px">
+           ${chatMessagesCache[msg.reply_to].author}: ${chatMessagesCache[msg.reply_to].text.slice(0, 40)}
+         </div>`
+      : '';
+
+    div.innerHTML = `
+      ${msg.author ? `<div class="chat-msg-author">${msg.author}</div>` : ''}
+      <div class="chat-msg-text">
+        ${replyPreview}
+        ${msg.text}
+      </div>
+      <div style="display:flex;gap:10px;margin-top:3px;font-size:11px;color:var(--muted)">
+        <span style="cursor:pointer" onclick="toggleLike(${id})">❤ ${msg.likes_count || 0}</span>
+        <span style="cursor:pointer" onclick="startReply(${id})">↩ ответить</span>
+        ${isCurrentUserTrainer ? `<span style="cursor:pointer;color:var(--lose)" onclick="moderateDeleteChatMessage(${id})">🛡 удалить</span>` : ''}
+      </div>
+    `;
+
+    if (!existing) {
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+
+  async function toggleLike(messageId) {
+    const token = localStorage.getItem('token');
+    const res = await fetch('/chat/' + messageId + '/like', {
+      method: 'PUT',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+
+    if (res.status === 401) { alert('Сессия истекла'); logout(); return; }
+
+    const data = await res.json();
+    const msg = chatMessagesCache[messageId];
+    if (msg) {
+      msg.likes_count = (msg.likes_count || 0) + (data.liked ? 1 : -1);
+      renderChatMessage(messageId);
+    }
+  }
+
+  function startReply(messageId) {
+    const msg = chatMessagesCache[messageId];
+    if (!msg) return;
+    replyingTo = { id: messageId, author: msg.author, text: msg.text };
+
+    let banner = document.getElementById('chat-reply-banner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'chat-reply-banner';
+      banner.style = 'padding:6px 10px;background:var(--surface2);border-top:1px solid var(--border);font-size:11px;display:flex;justify-content:space-between;align-items:center';
+      document.querySelector('.chat-input-row').insertAdjacentElement('beforebegin', banner);
+    }
+    banner.innerHTML = `
+      <span>Ответ на <strong>${msg.author}</strong>: ${msg.text.slice(0, 30)}...</span>
+      <button onclick="cancelReply()" style="background:none;border:none;color:var(--muted);cursor:pointer">✕</button>
+    `;
+    document.getElementById('chat-input').focus();
+  }
+
+  function cancelReply() {
+    replyingTo = null;
+    const banner = document.getElementById('chat-reply-banner');
+    if (banner) banner.remove();
+  }
+
+  function sendChatMessage() {
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text || !chatSocket || chatSocket.readyState !== WebSocket.OPEN) return;
+
+    const author = localStorage.getItem('user');
+    const payload = JSON.stringify({
+      author,
+      text,
+      reply_to: replyingTo ? replyingTo.id : null
+    });
+
+    chatSocket.send(payload);
+    input.value = '';
+    cancelReply();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const chatInput = document.getElementById('chat-input');
+    if (chatInput) {
+      chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendChatMessage(); });
+    }
+  });
+
+  // ===== HERO SEARCH =====
+  async function searchByHero() {
+    const hero = document.getElementById('hero-input').value.trim();
+    if (!hero) return;
+
+    const main = document.getElementById('main-content');
+    const res = await fetch('/matches/hero/' + encodeURIComponent(hero));
+
+    if (res.status === 404) {
+      main.innerHTML = `
+        <div class="hero-results">
+          <div class="hero-results-header">
+            <span>🗡 Матчи на герое: ${hero}</span>
+            <button class="hero-results-close" onclick="showWelcomePage()">✕</button>
+          </div>
+          <div class="empty">Матчей на этом герое не найдено</div>
+        </div>
+      `;
+      currentNickname = null;
+      document.querySelectorAll('.player-card').forEach(c => c.classList.remove('active'));
+      return;
+    }
+
+    const matches = await res.json();
+    main.innerHTML = `
+      <div class="hero-results">
+        <div class="hero-results-header">
+          <span>🗡 Матчи на герое: <strong>${hero}</strong> — найдено ${matches.length}</span>
+          <button class="hero-results-close" onclick="showWelcomePage()">✕</button>
+        </div>
+        <div class="table-header" style="border-radius:0">
+          <span>Герой</span>
+          <span>Результат</span>
+          <span>Очки</span>
+          <span>Время</span>
+          <span>ID игрока</span>
+        </div>
+        ${matches.map(m => `
+          <div class="match-row">
+            <div class="hero-name"><div class="hero-dot"></div>${m.hero}</div>
+            <div><span class="badge ${m.result === 'Win' ? 'win' : 'lose'}">${m.result}</span></div>
+            <div class="points ${m.result === 'Win' ? 'pos' : 'neg'}">${m.result === 'Win' ? '+' : '-'}${m.point}</div>
+            <div class="time-val">${m.time ? m.time + ' мин' : '—'}</div>
+            <div class="time-val">#${m.user_id}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    currentNickname = null;
+    document.querySelectorAll('.player-card').forEach(c => c.classList.remove('active'));
+  }
+
+  // Enter в поле героя
+  document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('hero-input');
+    if (input) input.addEventListener('keydown', e => { if (e.key === 'Enter') searchByHero(); });
+  });
+
+  // ===== INIT =====
+  const savedToken = localStorage.getItem('token');
+  const savedUser = localStorage.getItem('user');
+  if (savedToken && savedUser) showApp(savedUser);
+</script>
+</body>
+</html>
